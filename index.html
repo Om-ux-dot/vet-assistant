@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مساعد البيطري | Vet Assistant</title>
+<style>
+  :root{
+    --bg:#0f1f1c; --card:#17302b; --card2:#1d3d36; --line:#2a5249;
+    --text:#eaf5f1; --muted:#9fc4b8; --accent:#2ecc9a; --accent2:#25a87e;
+    --warn:#ffb454; --danger:#ff7a7a; --radius:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:"Segoe UI",Tahoma,Arial,sans-serif;}
+  body{background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:40px;}
+  header{background:linear-gradient(135deg,#14532d,#0f766e); padding:22px 16px 16px; text-align:center;}
+  header h1{font-size:26px; margin-bottom:4px;}
+  header p{color:#c9ece0; font-size:14px;}
+  .tabs{display:flex; gap:8px; padding:14px 12px 4px; max-width:640px; margin:0 auto;}
+  .tab{flex:1; padding:11px 4px; border:1px solid var(--line); background:var(--card);
+       color:var(--muted); border-radius:12px; font-size:15px; font-weight:700; cursor:pointer;}
+  .tab.active{background:var(--accent); color:#06231a; border-color:var(--accent);}
+  main{max-width:640px; margin:0 auto; padding:14px 12px;}
+  .panel{display:none;} .panel.active{display:block;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+        padding:16px; margin-bottom:14px;}
+  .card h2{font-size:17px; margin-bottom:12px;}
+  label{display:block; font-size:13px; color:var(--muted); margin:10px 0 5px;}
+  input,select,textarea{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
+    background:var(--card2); color:var(--text); font-size:16px;}
+  input[type=number]{direction:ltr; text-align:left;}
+  .row{display:flex; gap:10px;} .row>div{flex:1;}
+  button.primary{width:100%; padding:14px; margin-top:16px; border:none; border-radius:12px;
+    background:var(--accent); color:#06231a; font-size:16px; font-weight:800; cursor:pointer;}
+  button.primary:active{background:var(--accent2);}
+  button.ghost{padding:10px 14px; border:1px solid var(--line); background:transparent;
+    color:var(--text); border-radius:10px; font-size:14px; font-weight:700; cursor:pointer;}
+  .result{margin-top:16px; background:#0b2e25; border:1px solid var(--accent2);
+    border-radius:12px; padding:14px; display:none;}
+  .result .big{font-size:30px; font-weight:800; color:var(--accent); direction:ltr; text-align:center;}
+  .result .sub{text-align:center; color:var(--muted); font-size:14px; margin-top:4px; direction:ltr;}
+  .hint{font-size:12.5px; color:var(--muted); margin-top:10px; line-height:1.7;}
+  .item{display:flex; justify-content:space-between; align-items:center; gap:10px;
+    background:var(--card2); border:1px solid var(--line); border-radius:12px;
+    padding:12px; margin-bottom:10px;}
+  .item .name{font-weight:700;} .item .meta{font-size:12.5px; color:var(--muted); direction:ltr; text-align:right;}
+  .item .actions{display:flex; gap:6px;}
+  .icon-btn{border:1px solid var(--line); background:transparent; color:var(--text);
+    border-radius:8px; padding:7px 10px; cursor:pointer; font-size:13px;}
+  .icon-btn.del{color:var(--danger);}
+  .empty{text-align:center; color:var(--muted); padding:18px 8px; font-size:14px; line-height:1.8;}
+  /* flashcards */
+  .deck-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .deck{background:var(--card2); border:1px solid var(--line); border-radius:14px;
+    padding:16px 12px; cursor:pointer; text-align:center;}
+  .deck .t{font-weight:800; font-size:15px; margin-bottom:5px;}
+  .deck .c{font-size:12.5px; color:var(--muted);}
+  .flash{perspective:900px; margin:6px 0 14px;}
+  .flash-inner{position:relative; width:100%; min-height:210px; transition:transform .45s;
+    transform-style:preserve-3d; cursor:pointer;}
+  .flash.flipped .flash-inner{transform:rotateY(180deg);}
+  .face{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    background:var(--card2); border:1px solid var(--line); border-radius:18px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:22px; text-align:center;}
+  .face .tag{font-size:12px; color:var(--accent); font-weight:800; margin-bottom:10px;}
+  .face .txt{font-size:19px; line-height:1.7; font-weight:600;}
+  .face.back{transform:rotateY(180deg); background:#0b2e25; border-color:var(--accent2);}
+  .study-btns{display:flex; gap:10px;}
+  .study-btns button{flex:1; padding:14px; border-radius:12px; border:none;
+    font-size:15px; font-weight:800; cursor:pointer;}
+  .btn-know{background:var(--accent); color:#06231a;}
+  .btn-dunno{background:#3a2c1c; color:var(--warn); border:1px solid #6b4d24 !important;}
+  .progress{height:8px; background:var(--card2); border-radius:99px; overflow:hidden; margin:10px 0 4px;}
+  .progress>div{height:100%; background:var(--accent); width:0; transition:width .3s;}
+  .progress-txt{font-size:12.5px; color:var(--muted); text-align:center;}
+  footer{max-width:640px; margin:6px auto 0; padding:0 16px; text-align:center;
+    color:var(--muted); font-size:12.5px; line-height:1.9;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐾 مساعد البيطري</h1>
+  <p>Vet Assistant — حاسبة جرعات + فلاش كاردز للمذاكرة</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="calc">💉 حاسبة الجرعات</button>
+  <button class="tab" data-tab="cards">🃏 فلاش كاردز</button>
+  <button class="tab" data-tab="drugs">💊 أدويتي</button>
+</nav>
+
+<main>
+  <!-- ===== Dosage calculator ===== -->
+  <section id="panel-calc" class="panel active">
+    <div class="card">
+      <h2>حساب جرعة دواء</h2>
+      <label>اختر دواء محفوظ (اختياري)</label>
+      <select id="calc-drug"><option value="">— إدخال يدوي —</option></select>
+      <div class="row">
+        <div>
+          <label>وزن الحيوان (كجم)</label>
+          <input id="calc-weight" type="number" inputmode="decimal" min="0" step="any" placeholder="25">
+        </div>
+        <div>
+          <label>الجرعة (mg/kg)</label>
+          <input id="calc-dose" type="number" inputmode="decimal" min="0" step="any" placeholder="10">
+        </div>
+      </div>
+      <label>طريقة الإعطاء</label>
+      <select id="calc-mode">
+        <option value="inject">حقن — تركيز المحلول (mg/ml)</option>
+        <option value="tablet">أقراص — قوة القرص (mg)</option>
+      </select>
+      <label id="calc-conc-label">تركيز المحلول (mg/ml)</label>
+      <input id="calc-conc" type="number" inputmode="decimal" min="0" step="any" placeholder="50">
+      <button class="primary" id="calc-btn">احسب الجرعة</button>
+      <div class="result" id="calc-result">
+        <div class="big" id="calc-big">—</div>
+        <div class="sub" id="calc-sub">—</div>
+      </div>
+      <p class="hint">المعادلة: الجرعة الكلية (mg) = الوزن × الجرعة لكل كجم،
+      والحجم (ml) = الجرعة الكلية ÷ التركيز. تأكد دائمًا من الجرعة والتركيز من مصدر موثوق قبل الإعطاء.</p>
+    </div>
+  </section>
+
+  <!-- ===== Flashcards ===== -->
+  <section id="panel-cards" class="panel">
+    <div id="decks-view">
+      <div class="card">
+        <h2>مجموعات المذاكرة</h2>
+        <div class="deck-grid" id="deck-grid"></div>
+        <p class="hint">اضغط على أي مجموعة لبدء المذاكرة. اضغط على الكارت لقلبه،
+        ثم اختر «أعرفها» أو «لسه» — الكروت اللي لسه هتتكرر عليك.</p>
+      </div>
+      <div class="card">
+        <h2>إضافة كارت جديد</h2>
+        <label>المجموعة</label>
+        <select id="newcard-deck"></select>
+        <label>السؤال (وجه الكارت)</label>
+        <textarea id="newcard-front" rows="2" placeholder="مثال: ما الإنزيم الناقص في مرض فون جيركه؟"></textarea>
+        <label>الإجابة (ظهر الكارت)</label>
+        <textarea id="newcard-back" rows="2" placeholder="Glucose-6-phosphatase"></textarea>
+        <button class="primary" id="newcard-btn">إضافة الكارت</button>
+      </div>
+      <div class="card">
+        <h2>مجموعة جديدة</h2>
+        <label>اسم المجموعة</label>
+        <input id="newdeck-name" type="text" placeholder="مثال: Pharmacology">
+        <button class="primary" id="newdeck-btn">إنشاء المجموعة</button>
+      </div>
+    </div>
+
+    <div id="study-view" class="hidden">
+      <div class="card">
+        <h2 id="study-title">مذاكرة</h2>
+        <div class="progress"><div id="study-bar"></div></div>
+        <div class="progress-txt" id="study-progress"></div>
+        <div class="flash" id="flash">
+          <div class="flash-inner">
+            <div class="face front"><div class="tag">السؤال — اضغط للقلب</div><div class="txt" id="flash-front"></div></div>
+            <div class="face back"><div class="tag">الإجابة</div><div class="txt" id="flash-back"></div></div>
+          </div>
+        </div>
+        <div class="study-btns">
+          <button class="btn-dunno" id="btn-dunno">لسه 🔁</button>
+          <button class="btn-know" id="btn-know">أعرفها ✓</button>
+        </div>
+        <button class="ghost" id="study-exit" style="width:100%; margin-top:12px;">إنهاء الجلسة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Saved drugs ===== -->
+  <section id="panel-drugs" class="panel">
+    <div class="card">
+      <h2>أدويتي المحفوظة</h2>
+      <div id="drug-list"></div>
+      <p class="hint">احفظ الأدوية اللي بتستخدمها كتير بجرعتها وتركيزها،
+      وهتظهر جاهزة في حاسبة الجرعات.</p>
+    </div>
+    <div class="card">
+      <h2>إضافة دواء</h2>
+      <label>اسم الدواء</label>
+      <input id="drug-name" type="text" placeholder="مثال: Oxytetracycline LA">
+      <div class="row">
+        <div>
+          <label>الجرعة (mg/kg)</label>
+          <input id="drug-dose" type="number" inputmode="decimal" min="0" step="any" placeholder="20">
+        </div>
+        <div>
+          <label>التركيز (mg/ml)</label>
+          <input id="drug-conc" type="number" inputmode="decimal" min="0" step="any" placeholder="200">
+        </div>
+      </div>
+      <button class="primary" id="drug-add-btn">حفظ الدواء</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  أداة تعليمية لطالب الطب البيطري — تحقق دائمًا من الجرعات من مصدر موثوق قبل أي استخدام عملي.<br>
+  Vet Assistant · مشروع مفتوح المصدر
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const store = {
+  get(key, fallback){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } },
+  set(key, value){ try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){} }
+};
+
+/* ---------- seed data ---------- */
+const SEED_DECKS = [{
+  id: "gsd", name: "Glycogen Storage Disease",
+  cards: [
+    ["ما هو مرض تخزين الجليكوجين (GSD)؟", "مجموعة اضطرابات وراثية ناتجة عن نقص إنزيمات تصنيع أو تكسير الجليكوجين، فيتراكم في الكبد أو العضلات أو كليهما."],
+    ["النوع الأول (Von Gierke) — الإنزيم الناقص؟", "Glucose-6-phosphatase — يصيب الكبد أساسًا: نقص سكر الدم وتضخم الكبد."],
+    ["النوع الثاني (Pompe) — الإنزيم الناقص؟", "Acid alpha-glucosidase (الليسوسومي) — يصيب القلب والعضلات."],
+    ["النوع الثالث (Cori) — الإنزيم الناقص؟", "Debranching enzyme — كبد وعضلات."],
+    ["النوع الرابع (Andersen) — الإنزيم الناقص؟", "Branching enzyme — يسبب تليف الكبد."],
+    ["النوع الخامس (McArdle) — الإنزيم الناقص؟", "Muscle glycogen phosphorylase — عدم تحمل التمرين وتشنجات عضلية."],
+    ["النوع السادس (Hers) — الإنزيم الناقص؟", "Liver glycogen phosphorylase — صورة كبدية أخف."],
+    ["النوع السابع (Tarui) — الإنزيم الناقص؟", "Phosphofructokinase (PFK) — عضلات وكرات دم حمراء."],
+    ["النوع التاسع — الإنزيم الناقص؟", "Phosphorylase kinase — كبد و/أو عضلات."],
+    ["أهم علامات الصورة الكبدية (Hepatic form)؟", "نقص سكر الدم عند الصيام، تضخم الكبد، تأخر النمو."],
+    ["أهم علامات الصورة العضلية (Muscle form)؟", "عدم تحمل التمرين، تشنجات وآلام عضلية، وقد يحدث انحلال عضلي (rhabdomyolysis)."],
+    ["لماذا يحدث نقص سكر الدم في الأنواع الكبدية؟", "لأن الكبد لا يستطيع إطلاق الجلوكوز الحر من الجليكوجين أثناء الصيام."]
+  ].map(([front, back]) => ({front, back}))
+}];
+
+let decks = store.get("va_decks", null);
+if (!decks) { decks = SEED_DECKS; store.set("va_decks", decks); }
+let drugs = store.get("va_drugs", []);
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    $("panel-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+/* ---------- dosage calculator ---------- */
+function refreshDrugSelect(){
+  const sel = $("calc-drug");
+  sel.innerHTML = '<option value="">— إدخال يدوي —</option>';
+  drugs.forEach((d, i) => {
+    const o = document.createElement("option");
+    o.value = i; o.textContent = d.name;
+    sel.appendChild(o);
+  });
+}
+$("calc-drug").addEventListener("change", e => {
+  const d = drugs[e.target.value];
+  if (!d) return;
+  $("calc-dose").value = d.dose;
+  $("calc-conc").value = d.conc;
+  $("calc-mode").value = "inject";
+  updateConcLabel();
+});
+function updateConcLabel(){
+  $("calc-conc-label").textContent = $("calc-mode").value === "inject"
+    ? "تركيز المحلول (mg/ml)" : "قوة القرص الواحد (mg)";
+}
+$("calc-mode").addEventListener("change", updateConcLabel);
+
+$("calc-btn").addEventListener("click", () => {
+  const w = parseFloat($("calc-weight").value);
+  const dose = parseFloat($("calc-dose").value);
+  const conc = parseFloat($("calc-conc").value);
+  const box = $("calc-result");
+  if (!(w > 0 && dose > 0 && conc > 0)) {
+    box.style.display = "block";
+    $("calc-big").textContent = "⚠️";
+    $("calc-sub").textContent = "من فضلك أدخل الوزن والجرعة والتركيز بأرقام صحيحة أكبر من صفر";
+    return;
+  }
+  const totalMg = w * dose;
+  const amount = totalMg / conc;
+  box.style.display = "block";
+  if ($("calc-mode").value === "inject") {
+    $("calc-big").textContent = amount.toFixed(2) + " ml";
+    $("calc-sub").textContent = totalMg.toFixed(1) + " mg total  (" + w + " kg × " + dose + " mg/kg ÷ " + conc + " mg/ml)";
+  } else {
+    $("calc-big").textContent = amount.toFixed(2) + " tablets";
+    $("calc-sub").textContent = totalMg.toFixed(1) + " mg total  (" + w + " kg × " + dose + " mg/kg ÷ " + conc + " mg/tablet)";
+  }
+});
+
+/* ---------- saved drugs ---------- */
+function renderDrugs(){
+  const list = $("drug-list");
+  if (!drugs.length) {
+    list.innerHTML = '<div class="empty">لا توجد أدوية محفوظة بعد.<br>أضف أول دواء من النموذج بالأسفل 👇</div>';
+  } else {
+    list.innerHTML = "";
+    drugs.forEach((d, i) => {
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = '<div><div class="name"></div><div class="meta"></div></div>' +
+        '<div class="actions"><button class="icon-btn use">استخدام</button>' +
+        '<button class="icon-btn del">حذف</button></div>';
+      div.querySelector(".name").textContent = d.name;
+      div.querySelector(".meta").textContent = d.dose + " mg/kg · " + d.conc + " mg/ml";
+      div.querySelector(".use").addEventListener("click", () => {
+        document.querySelector('[data-tab="calc"]').click();
+        $("calc-drug").value = i;
+        $("calc-drug").dispatchEvent(new Event("change"));
+        $("calc-weight").focus();
+      });
+      div.querySelector(".del").addEventListener("click", () => {
+        drugs.splice(i, 1);
+        store.set("va_drugs", drugs);
+        renderDrugs(); refreshDrugSelect();
+      });
+      list.appendChild(div);
+    });
+  }
+  refreshDrugSelect();
+}
+$("drug-add-btn").addEventListener("click", () => {
+  const name = $("drug-name").value.trim();
+  const dose = parseFloat($("drug-dose").value);
+  const conc = parseFloat($("drug-conc").value);
+  if (!name || !(dose > 0) || !(conc > 0)) { alert("من فضلك أدخل اسم الدواء والجرعة والتركيز بشكل صحيح."); return; }
+  drugs.push({name, dose, conc});
+  store.set("va_drugs", drugs);
+  $("drug-name").value = $("drug-dose").value = $("drug-conc").value = "";
+  renderDrugs();
+});
+
+/* ---------- flashcards ---------- */
+function renderDecks(){
+  const grid = $("deck-grid");
+  grid.innerHTML = "";
+  decks.forEach(deck => {
+    const div = document.createElement("div");
+    div.className = "deck";
+    div.innerHTML = '<div class="t"></div><div class="c"></div>';
+    div.querySelector(".t").textContent = deck.name;
+    div.querySelector(".c").textContent = deck.cards.length + " كارت";
+    div.addEventListener("click", () => startStudy(deck));
+    grid.appendChild(div);
+  });
+  const sel = $("newcard-deck");
+  sel.innerHTML = "";
+  decks.forEach(deck => {
+    const o = document.createElement("option");
+    o.value = deck.id; o.textContent = deck.name;
+    sel.appendChild(o);
+  });
+}
+$("newdeck-btn").addEventListener("click", () => {
+  const name = $("newdeck-name").value.trim();
+  if (!name) { alert("من فضلك أدخل اسم المجموعة."); return; }
+  decks.push({id: "d" + Date.now(), name, cards: []});
+  store.set("va_decks", decks);
+  $("newdeck-name").value = "";
+  renderDecks();
+});
+$("newcard-btn").addEventListener("click", () => {
+  const deck = decks.find(d => d.id === $("newcard-deck").value);
+  const front = $("newcard-front").value.trim();
+  const back = $("newcard-back").value.trim();
+  if (!deck || !front || !back) { alert("من فضلك اختر مجموعة واكتب السؤال والإجابة."); return; }
+  deck.cards.push({front, back});
+  store.set("va_decks", decks);
+  $("newcard-front").value = $("newcard-back").value = "";
+  renderDecks();
+  alert("تمت إضافة الكارت إلى مجموعة «" + deck.name + "» ✓");
+});
+
+/* study session: queue of cards; "لسه" sends the card to the back of the queue */
+let queue = [], totalInSession = 0, knownCount = 0;
+function startStudy(deck){
+  if (!deck.cards.length) { alert("هذه المجموعة فارغة — أضف كروتًا أولًا."); return; }
+  queue = deck.cards.slice();
+  for (let i = queue.length - 1; i > 0; i--) {           // shuffle
+    const j = Math.floor(Math.random() * (i + 1));
+    [queue[i], queue[j]] = [queue[j], queue[i]];
+  }
+  totalInSession = queue.length; knownCount = 0;
+  $("study-title").textContent = "مذاكرة: " + deck.name;
+  $("decks-view").classList.add("hidden");
+  $("study-view").classList.remove("hidden");
+  showCard();
+}
+function showCard(){
+  const card = queue[0];
+  $("flash").classList.remove("flipped");
+  $("flash-front").textContent = card.front;
+  $("flash-back").textContent = card.back;
+  $("study-bar").style.width = (totalInSession ? (knownCount / totalInSession) * 100 : 0) + "%";
+  $("study-progress").textContent = "عرفت " + knownCount + " من " + totalInSession + " · متبقي في الجولة: " + queue.length;
+}
+$("flash").addEventListener("click", () => $("flash").classList.toggle("flipped"));
+$("btn-know").addEventListener("click", () => {
+  queue.shift(); knownCount++;
+  if (!queue.length) return endStudy(true);
+  showCard();
+});
+$("btn-dunno").addEventListener("click", () => {
+  queue.push(queue.shift());                              // repeat later in this session
+  showCard();
+});
+function endStudy(finished){
+  $("study-view").classList.add("hidden");
+  $("decks-view").classList.remove("hidden");
+  if (finished) alert("🎉 أحسنت! أنهيت المجموعة كلها (" + totalInSession + " كارت).");
+}
+$("study-exit").addEventListener("click", () => endStudy(false));
+
+/* ---------- init ---------- */
+renderDrugs();
+renderDecks();
+updateConcLabel();
+</script>
+</body>
+</html>
